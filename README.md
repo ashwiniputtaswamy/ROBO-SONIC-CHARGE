@@ -1,5 +1,5 @@
 # ROBO-SONIC-CHARGE
-Robo: Sonic Charge is a futuristic maze game where players control a robot using keyboard keys and navigate through obstacles to reach the charging station before its battery runs out. Players must collect energy cells, avoid hazards, and choose the right path while racing against time to survive.
+Robo: Sonic Charge is a futuristic maze game of 5 levels where players control a robot using keyboard keys and navigate through obstacles to reach the charging station before its battery runs out. Players must collect energy cells, avoid hazards, and choose the right path while racing against time to survive.
 <img width="1275" height="751" alt="image" src="https://github.com/user-attachments/assets/47467fd5-5fc3-4ed3-a1f1-5a9ca44c4e11" />
 <img width="1232" height="709" alt="image" src="https://github.com/user-attachments/assets/9228e932-c323-40bd-809f-ad668d7c0794" />
 <img width="1209" height="737" alt="image" src="https://github.com/user-attachments/assets/6b57c981-73c3-4016-abd8-8e01f74f9443" />
