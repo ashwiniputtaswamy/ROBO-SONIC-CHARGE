@@ -1,0 +1,1304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ROBO: SONIC CHARGE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cyan:#3ff0ff;
+    --cyan-dim:#0e7f8c;
+    --purple:#b06bff;
+    --blue:#3a7bff;
+    --green:#3dffa0;
+    --red:#ff3d5e;
+    --orange:#ff9d3d;
+    --yellow:#ffe23d;
+    --bg0:#050810;
+    --bg1:#0a0f1e;
+    --panel:rgba(10,20,38,0.72);
+    --panel-border:rgba(63,240,255,0.28);
+  }
+  *{box-sizing:border-box;}
+  html,body{
+    margin:0;padding:0;height:100%;
+    background:radial-gradient(ellipse at 50% -10%, #0d1b33 0%, var(--bg0) 55%, #020306 100%);
+    font-family:'Rajdhani',sans-serif;
+    color:#dff6ff;
+    overflow:hidden;
+    -webkit-tap-highlight-color:transparent;
+    user-select:none;
+  }
+  #app{
+    position:relative;
+    width:100%;
+    height:100vh;
+    min-height:560px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .display{font-family:'Orbitron',sans-serif;}
+  .screen{
+    position:absolute;
+    inset:0;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+    text-align:center;
+  }
+  .hidden{display:none !important;}
+
+  /* ambient background circuit lines */
+  #bgfx{
+    position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;
+  }
+  #bgfx .line{
+    position:absolute;height:1px;width:100%;
+    background:linear-gradient(90deg,transparent,rgba(63,240,255,0.35),transparent);
+    animation:sweep 7s linear infinite;
+  }
+  #bgfx .glow-orb{
+    position:absolute;border-radius:50%;
+    filter:blur(50px);opacity:0.35;
+    animation:float 12s ease-in-out infinite;
+  }
+  @keyframes sweep{ from{transform:translateX(-100%);} to{transform:translateX(100%);} }
+  @keyframes float{ 0%,100%{transform:translate(0,0);} 50%{transform:translate(30px,-20px);} }
+
+  /* ---------- MAIN MENU ---------- */
+  #menu-screen .robot-emoji{font-size:64px; filter:drop-shadow(0 0 18px var(--cyan)); animation:bob 2.4s ease-in-out infinite;}
+  @keyframes bob{0%,100%{transform:translateY(0);}50%{transform:translateY(-10px);}}
+  .title-main{
+    font-size:clamp(30px,6vw,54px);
+    font-weight:900;
+    letter-spacing:4px;
+    margin:6px 0 2px;
+    color:#eafcff;
+    text-shadow:0 0 8px var(--cyan), 0 0 26px rgba(63,240,255,0.6), 0 0 46px rgba(176,107,255,0.35);
+  }
+  .title-sub{
+    font-family:'Orbitron',sans-serif;
+    font-size:clamp(12px,2vw,15px);
+    letter-spacing:3px;
+    color:var(--purple);
+    text-shadow:0 0 10px rgba(176,107,255,0.6);
+    margin-bottom:14px;
+  }
+  .tagline{
+    font-size:15px;
+    color:#8fb9c9;
+    max-width:420px;
+    line-height:1.5;
+    margin-bottom:26px;
+    font-style:italic;
+  }
+  .menu-buttons{display:flex;flex-direction:column;gap:14px;width:min(320px,80vw);}
+  .btn{
+    font-family:'Orbitron',sans-serif;
+    font-size:14px;
+    letter-spacing:2px;
+    padding:14px 18px;
+    background:linear-gradient(180deg, rgba(20,40,60,0.9), rgba(10,18,30,0.9));
+    border:1px solid var(--panel-border);
+    border-radius:10px;
+    color:#eafcff;
+    cursor:pointer;
+    position:relative;
+    overflow:hidden;
+    transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease;
+    box-shadow:0 0 0 rgba(63,240,255,0);
+  }
+  .btn:hover{
+    transform:translateY(-2px);
+    border-color:var(--cyan);
+    box-shadow:0 4px 22px rgba(63,240,255,0.35);
+  }
+  .btn:active{transform:translateY(0px) scale(0.98);}
+  .btn.primary{
+    border-color:var(--cyan);
+    background:linear-gradient(180deg, rgba(30,80,90,0.9), rgba(10,30,36,0.9));
+    box-shadow:0 0 18px rgba(63,240,255,0.25);
+  }
+  .btn.purple{border-color:rgba(176,107,255,0.5);}
+  .btn.purple:hover{border-color:var(--purple);box-shadow:0 4px 22px rgba(176,107,255,0.35);}
+  .btn.danger{border-color:rgba(255,61,94,0.5);}
+  .btn.danger:hover{border-color:var(--red);box-shadow:0 4px 22px rgba(255,61,94,0.35);}
+  .btn.small{padding:9px 16px;font-size:12px;}
+
+  .panel-card{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:16px;
+    padding:26px 30px;
+    backdrop-filter:blur(10px);
+    max-width:520px;
+    width:min(520px,88vw);
+    box-shadow:0 0 40px rgba(0,0,0,0.5), inset 0 0 30px rgba(63,240,255,0.04);
+  }
+  .panel-title{
+    font-family:'Orbitron',sans-serif;
+    font-size:20px;
+    letter-spacing:3px;
+    color:var(--cyan);
+    text-shadow:0 0 12px rgba(63,240,255,0.6);
+    margin-bottom:16px;
+  }
+  .howto-row{
+    display:flex;align-items:center;gap:12px;
+    text-align:left;
+    padding:9px 4px;
+    border-bottom:1px solid rgba(63,240,255,0.12);
+    font-size:15px;
+  }
+  .howto-row:last-child{border-bottom:none;}
+  .howto-icon{font-size:20px;width:28px;text-align:center;flex-shrink:0;}
+  .keycaps{display:flex;gap:6px;justify-content:center;margin:10px 0 18px;flex-wrap:wrap;}
+  .keycap{
+    font-family:'Orbitron',sans-serif;
+    font-size:13px;
+    padding:8px 12px;
+    border:1px solid var(--cyan);
+    border-radius:6px;
+    color:var(--cyan);
+    box-shadow:0 0 10px rgba(63,240,255,0.35) inset;
+  }
+  .hs-row{
+    display:flex;justify-content:space-between;
+    padding:8px 6px;font-size:15px;
+    border-bottom:1px dashed rgba(63,240,255,0.15);
+  }
+  .hs-empty{color:#5f8fa0;font-size:14px;padding:16px 0;}
+  .settings-row{
+    display:flex;align-items:center;justify-content:space-between;
+    padding:10px 4px;font-size:15px;
+  }
+  .toggle{
+    width:52px;height:28px;border-radius:20px;
+    background:#16222f;border:1px solid var(--panel-border);
+    position:relative;cursor:pointer;transition:background .2s;
+  }
+  .toggle.on{background:rgba(63,240,255,0.25);border-color:var(--cyan);}
+  .toggle .knob{
+    position:absolute;top:2px;left:2px;width:22px;height:22px;border-radius:50%;
+    background:#8fdfff;transition:left .2s;box-shadow:0 0 8px var(--cyan);
+  }
+  .toggle.on .knob{left:26px;background:var(--cyan);}
+
+  /* ---------- GAME SCREEN ---------- */
+  #game-screen{padding:10px;}
+  #hud{
+    width:100%;
+    max-width:900px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:10px;
+    padding:9px 16px;
+    margin-bottom:8px;
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:12px;
+    backdrop-filter:blur(8px);
+    font-family:'Orbitron',sans-serif;
+    font-size:12px;
+    letter-spacing:1px;
+    flex-wrap:wrap;
+    z-index:2;
+  }
+  .hud-item{display:flex;align-items:center;gap:6px;white-space:nowrap;}
+  .hud-label{color:#7fb8c8;font-size:10px;}
+  #battery-wrap{display:flex;align-items:center;gap:8px;}
+  #battery-bar-outer{
+    width:120px;height:16px;border-radius:8px;
+    border:1px solid rgba(63,240,255,0.4);
+    background:#0b1622;overflow:hidden;position:relative;
+  }
+  #battery-bar-inner{
+    height:100%;width:100%;
+    background:linear-gradient(90deg,#3dffa0,#3ff0ff);
+    transition:width .25s linear, background .3s;
+  }
+  #battery-bar-outer.critical{animation:pulseCrit .5s infinite;}
+  @keyframes pulseCrit{0%,100%{box-shadow:0 0 4px var(--red);}50%{box-shadow:0 0 16px var(--red);}}
+  #battery-pct{font-size:13px;min-width:40px;}
+  .lives-hearts{font-size:15px;letter-spacing:2px;}
+  #low-battery-banner{
+    position:absolute;top:70px;left:50%;transform:translateX(-50%);
+    font-family:'Orbitron',sans-serif;font-size:14px;letter-spacing:2px;
+    color:var(--red);text-shadow:0 0 10px var(--red);
+    background:rgba(20,0,5,0.55);border:1px solid var(--red);border-radius:8px;
+    padding:6px 16px;animation:blinkWarn .8s infinite;z-index:5;
+  }
+  @keyframes blinkWarn{0%,100%{opacity:1;}50%{opacity:0.25;}}
+
+  #canvas-wrap{position:relative;border-radius:14px;overflow:hidden;box-shadow:0 0 40px rgba(0,0,0,0.55), 0 0 60px rgba(63,240,255,0.08); border:1px solid var(--panel-border);}
+  canvas{display:block;background:#050a12;}
+  #floattext-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;}
+  .float-text{
+    position:absolute;font-family:'Orbitron',sans-serif;font-size:13px;font-weight:700;
+    color:var(--green);text-shadow:0 0 8px var(--green);
+    animation:floatUp 1s ease-out forwards;
+  }
+  .float-text.dmg{color:var(--red);text-shadow:0 0 8px var(--red);}
+  @keyframes floatUp{ from{transform:translateY(0);opacity:1;} to{transform:translateY(-42px);opacity:0;} }
+  #shake-wrap.shaking{animation:shake .35s;}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0);}
+    20%{transform:translate(-6px,3px);}
+    40%{transform:translate(6px,-3px);}
+    60%{transform:translate(-4px,-3px);}
+    80%{transform:translate(4px,3px);}
+  }
+
+  #footer-hint{
+    font-family:'Orbitron',sans-serif;
+    font-size:11px;letter-spacing:1.5px;color:#5f8fa0;
+    margin-top:8px;text-align:center;
+  }
+
+  .overlay{
+    position:absolute;inset:0;z-index:20;
+    display:flex;align-items:center;justify-content:center;
+    background:rgba(3,6,12,0.78);backdrop-filter:blur(4px);
+  }
+  .overlay-card{
+    background:var(--panel);border:1px solid var(--panel-border);
+    border-radius:18px;padding:30px 34px;text-align:center;
+    width:min(420px,90vw);
+    box-shadow:0 0 50px rgba(0,0,0,0.6);
+  }
+  .overlay-title{
+    font-family:'Orbitron',sans-serif;font-size:24px;letter-spacing:2px;
+    margin-bottom:14px;
+  }
+  .overlay-title.win{color:var(--green);text-shadow:0 0 16px var(--green);}
+  .overlay-title.lose{color:var(--red);text-shadow:0 0 16px var(--red);}
+  .overlay-title.pause{color:var(--cyan);text-shadow:0 0 16px var(--cyan);}
+  .stat-line{display:flex;justify-content:space-between;font-size:15px;padding:5px 8px;}
+  .score-total{
+    font-family:'Orbitron',sans-serif;font-size:26px;color:var(--yellow);
+    text-shadow:0 0 14px rgba(255,226,61,0.7);margin:14px 0 4px;
+  }
+  .overlay-btns{display:flex;flex-direction:column;gap:10px;margin-top:18px;}
+
+  /* touch controls */
+  #touch-controls{display:none;position:absolute;bottom:14px;left:0;right:0;z-index:6;justify-content:space-between;padding:0 18px;pointer-events:none;}
+  .touch-pad{display:grid;grid-template-columns:44px 44px 44px;grid-template-rows:44px 44px 44px;gap:4px;pointer-events:auto;}
+  .touch-btn{
+    background:rgba(20,40,60,0.75);border:1px solid var(--panel-border);border-radius:10px;
+    color:var(--cyan);font-size:18px;display:flex;align-items:center;justify-content:center;
+  }
+  #pause-touch-btn{pointer-events:auto;align-self:flex-end;background:rgba(20,40,60,0.75);border:1px solid var(--panel-border);color:var(--cyan);border-radius:10px;width:48px;height:48px;font-size:18px;}
+  @media (max-width:760px), (hover:none) and (pointer:coarse){
+    #touch-controls{display:flex;}
+  }
+  @media (max-width:760px){
+    .panel-card{padding:18px 16px;}
+    #hud{font-size:10px;padding:7px 10px;}
+    #battery-bar-outer{width:80px;}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="bgfx"></div>
+
+  <!-- MAIN MENU -->
+  <div id="menu-screen" class="screen">
+    <div class="robot-emoji">🤖</div>
+    <div class="title-main">ROBO: SONIC CHARGE</div>
+    <div class="title-sub">MAZE PROTOCOL // ENGAGED</div>
+    <div class="tagline">"Find the way. Reach the charger. Don't run out of power."</div>
+    <div class="menu-buttons">
+      <button class="btn primary" id="btn-start">▶ START GAME</button>
+      <button class="btn" id="btn-howto">📖 HOW TO PLAY</button>
+      <button class="btn purple" id="btn-highscores">🏆 HIGH SCORES</button>
+      <button class="btn" id="btn-settings">⚙ SETTINGS</button>
+    </div>
+  </div>
+
+  <!-- HOW TO PLAY -->
+  <div id="howto-screen" class="screen hidden">
+    <div class="panel-card">
+      <div class="panel-title">📖 HOW TO PLAY</div>
+      <div class="keycaps">
+        <span class="keycap">W</span><span class="keycap">A</span><span class="keycap">S</span><span class="keycap">D</span>
+        <span class="keycap">or</span>
+        <span class="keycap">↑</span><span class="keycap">↓</span><span class="keycap">←</span><span class="keycap">→</span>
+      </div>
+      <div class="howto-row"><div class="howto-icon">🎯</div><div>Reach the glowing <b>charging station</b> at the top-right of the maze before your battery hits zero.</div></div>
+      <div class="howto-row"><div class="howto-icon">🔋</div><div>Battery drains continuously — faster while moving, slower standing still.</div></div>
+      <div class="howto-row"><div class="howto-icon">⚡</div><div>Collect glowing energy cells to recharge, but longer detours cost time.</div></div>
+      <div class="howto-row"><div class="howto-icon">🚧</div><div>Avoid electric floors and laser corridors — they drain battery fast.</div></div>
+      <div class="howto-row"><div class="howto-icon">🤖</div><div>Security drones patrol certain corridors. Contact costs a life and battery.</div></div>
+      <div class="howto-row"><div class="howto-icon">⏱</div><div>Move quickly — your final score rewards speed, battery saved, cells collected, and lives kept.</div></div>
+      <div class="howto-row"><div class="howto-icon">⏸</div><div>Press <b>P</b> any time to pause.</div></div>
+      <button class="btn" style="margin-top:18px;" id="btn-howto-back">← BACK</button>
+    </div>
+  </div>
+
+  <!-- HIGH SCORES -->
+  <div id="highscores-screen" class="screen hidden">
+    <div class="panel-card">
+      <div class="panel-title">🏆 HIGH SCORES</div>
+      <div id="hs-list"></div>
+      <div class="hs-empty" id="hs-note" style="font-size:11px;">Scores are kept for this session only.</div>
+      <button class="btn" style="margin-top:14px;" id="btn-hs-back">← BACK</button>
+    </div>
+  </div>
+
+  <!-- SETTINGS -->
+  <div id="settings-screen" class="screen hidden">
+    <div class="panel-card">
+      <div class="panel-title">⚙ SETTINGS</div>
+      <div class="settings-row">
+        <span>🔊 SOUND</span>
+        <div class="toggle on" id="toggle-sound"><div class="knob"></div></div>
+      </div>
+      <div class="settings-row" style="border-top:1px solid rgba(63,240,255,0.12);margin-top:6px;padding-top:14px;">
+        <span style="font-size:13px;color:#8fb9c9;">Reset session high scores</span>
+        <button class="btn small danger" id="btn-reset-scores">RESET</button>
+      </div>
+      <button class="btn" style="margin-top:18px;" id="btn-settings-back">← BACK</button>
+    </div>
+  </div>
+
+  <!-- GAME SCREEN -->
+  <div id="game-screen" class="screen hidden">
+    <div id="hud">
+      <div class="hud-item"><span class="hud-label">LEVEL</span><span id="hud-level">1</span></div>
+      <div id="battery-wrap" class="hud-item">
+        <span>🔋</span>
+        <div id="battery-bar-outer"><div id="battery-bar-inner"></div></div>
+        <span id="battery-pct">100%</span>
+      </div>
+      <div class="hud-item"><span>⏱</span><span id="hud-time">00:00</span></div>
+      <div class="hud-item"><span>⭐</span><span id="hud-score">0</span></div>
+      <div class="hud-item lives-hearts" id="hud-lives">❤️❤️❤️</div>
+      <button class="btn small" id="btn-pause" style="padding:6px 10px;">⏸ P</button>
+    </div>
+
+    <div id="shake-wrap">
+      <div id="canvas-wrap">
+        <canvas id="canvas"></canvas>
+        <div id="floattext-layer"></div>
+        <div id="low-battery-banner" class="hidden">⚠ LOW BATTERY!</div>
+      </div>
+    </div>
+
+    <div id="footer-hint">W A S D / ARROW KEYS = MOVE &nbsp;&nbsp;|&nbsp;&nbsp; P = PAUSE</div>
+
+    <div id="touch-controls">
+      <div class="touch-pad">
+        <div></div><button class="touch-btn" data-k="up">▲</button><div></div>
+        <button class="touch-btn" data-k="left">◀</button><div></div><button class="touch-btn" data-k="right">▶</button>
+        <div></div><button class="touch-btn" data-k="down">▼</button><div></div>
+      </div>
+      <button id="pause-touch-btn">⏸</button>
+    </div>
+
+    <!-- PAUSE -->
+    <div id="pause-overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <div class="overlay-title pause">GAME PAUSED</div>
+        <div class="overlay-btns">
+          <button class="btn primary" id="btn-resume">▶ RESUME</button>
+          <button class="btn" id="btn-restart-level">⟳ RESTART LEVEL</button>
+          <button class="btn" id="btn-pause-menu">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VICTORY -->
+    <div id="victory-overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <div class="overlay-title win">⚡ CHARGING COMPLETE!</div>
+        <div style="font-size:14px;letter-spacing:2px;color:#8fd; margin-bottom:10px;" id="victory-level-name">LEVEL COMPLETE!</div>
+        <div class="stat-line"><span>⏱ Time</span><span id="v-time">00:00</span></div>
+        <div class="stat-line"><span>🔋 Battery</span><span id="v-battery">0%</span></div>
+        <div class="stat-line"><span>⚡ Energy Cells</span><span id="v-energy">0</span></div>
+        <div class="stat-line"><span>❤️ Lives</span><span id="v-lives">0</span></div>
+        <div class="score-total">⭐ SCORE: <span id="v-score">0</span></div>
+        <div class="overlay-btns">
+          <button class="btn primary" id="btn-next-level">NEXT LEVEL →</button>
+          <button class="btn" id="btn-victory-menu">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- GAME OVER (battery depleted) -->
+    <div id="gameover-overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <div class="overlay-title lose">🔋 BATTERY DEPLETED</div>
+        <div style="font-size:14px;color:#8fb9c9;margin-bottom:10px;">Your robot couldn't reach the charging station in time.</div>
+        <div class="stat-line"><span>⏱ Time</span><span id="go-time">00:00</span></div>
+        <div class="stat-line"><span>⭐ Score</span><span id="go-score">0</span></div>
+        <div class="stat-line"><span>⚡ Energy Collected</span><span id="go-energy">0</span></div>
+        <div class="overlay-btns">
+          <button class="btn primary" id="btn-tryagain-go">⟳ TRY AGAIN</button>
+          <button class="btn" id="btn-go-menu">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- DESTROYED (lives lost) -->
+    <div id="destroyed-overlay" class="overlay hidden">
+      <div class="overlay-card">
+        <div class="overlay-title lose">💀 ROBOT DESTROYED</div>
+        <div style="font-size:14px;color:#8fb9c9;margin-bottom:10px;">Too much damage. Systems offline.</div>
+        <div class="stat-line"><span>⏱ Time</span><span id="d-time">00:00</span></div>
+        <div class="stat-line"><span>⭐ Score</span><span id="d-score">0</span></div>
+        <div class="overlay-btns">
+          <button class="btn primary" id="btn-tryagain-d">⟳ TRY AGAIN</button>
+          <button class="btn" id="btn-d-menu">🏠 MAIN MENU</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ============================================================
+   AMBIENT BACKGROUND
+============================================================ */
+const bgfx = document.getElementById('bgfx');
+for(let i=0;i<4;i++){
+  const l = document.createElement('div');
+  l.className='line';
+  l.style.top = (10+i*22)+'%';
+  l.style.animationDelay = (i*1.7)+'s';
+  l.style.animationDuration = (6+i*1.3)+'s';
+  bgfx.appendChild(l);
+}
+const orbColors = ['#3ff0ff','#b06bff','#3dffa0'];
+for(let i=0;i<3;i++){
+  const o = document.createElement('div');
+  o.className='glow-orb';
+  const size = 160+i*60;
+  o.style.width=size+'px'; o.style.height=size+'px';
+  o.style.left=(10+i*35)+'%'; o.style.top=(15+i*25)+'%';
+  o.style.background=orbColors[i];
+  o.style.animationDelay=(i*2)+'s';
+  bgfx.appendChild(o);
+}
+
+/* ============================================================
+   AUDIO (WebAudio synthesized SFX — no external files)
+============================================================ */
+let soundOn = true;
+let audioCtx = null;
+function ensureAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext||window.webkitAudioContext)(); }catch(e){}
+  }
+  if(audioCtx && audioCtx.state==='suspended'){ audioCtx.resume(); }
+}
+function tone(freq,dur,type,vol,delay){
+  if(!soundOn || !audioCtx) return;
+  const t0 = audioCtx.currentTime + (delay||0);
+  const o = audioCtx.createOscillator();
+  const g = audioCtx.createGain();
+  o.type = type||'sine';
+  o.frequency.setValueAtTime(freq,t0);
+  g.gain.setValueAtTime(vol!==undefined?vol:0.16, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0+dur);
+  o.connect(g); g.connect(audioCtx.destination);
+  o.start(t0); o.stop(t0+dur+0.02);
+}
+const sfx = {
+  step(){ tone(220+Math.random()*30, 0.045, 'square', 0.02); },
+  collect(){ tone(760,0.09,'triangle',0.15); tone(1180,0.12,'triangle',0.12,0.06); },
+  bump(){ tone(90,0.09,'sawtooth',0.12); },
+  warn(){ tone(520,0.14,'square',0.09); },
+  laser(){ tone(180,0.22,'sawtooth',0.15); },
+  hazard(){ tone(140,0.2,'square',0.16); },
+  droneHit(){ tone(80,0.28,'sawtooth',0.2); tone(60,0.3,'square',0.15,0.05); },
+  charge(){ [440,660,880,1180].forEach((f,i)=>tone(f,0.18,'triangle',0.14,i*0.09)); },
+  victory(){ [523,659,784,1046,1318].forEach((f,i)=>tone(f,0.22,'triangle',0.15,i*0.12)); },
+  gameover(){ [400,320,240,160].forEach((f,i)=>tone(f,0.28,'sawtooth',0.14,i*0.14)); },
+};
+
+/* ============================================================
+   SEEDED RNG
+============================================================ */
+function makeRng(seed){
+  let s = seed >>> 0;
+  return function(){
+    s = (s*1664525 + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+/* ============================================================
+   MAZE GENERATION (recursive backtracker + loop-shortcuts)
+============================================================ */
+function generateMaze(cols, rows, rng, loopChance){
+  const grid = [];
+  for(let r=0;r<rows;r++) grid.push(new Array(cols).fill(1));
+  const idx = (c,r)=> r*cols+c;
+  const visited = new Set();
+  const stack = [{c:1,r:1}];
+  grid[1][1]=0; visited.add(idx(1,1));
+  const dirs=[[0,-2],[0,2],[-2,0],[2,0]];
+  while(stack.length){
+    const cur = stack[stack.length-1];
+    const options=[];
+    for(const [dc,dr] of dirs){
+      const nc=cur.c+dc, nr=cur.r+dr;
+      if(nc>0 && nc<cols-1 && nr>0 && nr<rows-1 && !visited.has(idx(nc,nr))) options.push([dc,dr,nc,nr]);
+    }
+    if(options.length===0){ stack.pop(); continue; }
+    const [dc,dr,nc,nr] = options[Math.floor(rng()*options.length)];
+    grid[cur.r+dr/2][cur.c+dc/2]=0;
+    grid[nr][nc]=0;
+    visited.add(idx(nc,nr));
+    stack.push({c:nc,r:nr});
+  }
+  for(let r=1;r<rows-1;r++){
+    for(let c=1;c<cols-1;c++){
+      if(grid[r][c]===1){
+        if(r%2===1 && c%2===0){
+          if(grid[r][c-1]===0 && grid[r][c+1]===0 && rng()<loopChance) grid[r][c]=0;
+        } else if(r%2===0 && c%2===1){
+          if(grid[r-1][c]===0 && grid[r+1][c]===0 && rng()<loopChance) grid[r][c]=0;
+        }
+      }
+    }
+  }
+  return grid;
+}
+function cellNodes(cols,rows){
+  const arr=[];
+  for(let r=1;r<rows-1;r+=2) for(let c=1;c<cols-1;c+=2) arr.push({c,r});
+  return arr;
+}
+function neighborsOf(node, grid, cols, rows){
+  const res=[];
+  const cand=[[2,0],[-2,0],[0,2],[0,-2]];
+  for(const [dc,dr] of cand){
+    const nc=node.c+dc, nr=node.r+dr;
+    if(nc<=0||nc>=cols-1||nr<=0||nr>=rows-1) continue;
+    if(grid[node.r+dr/2][node.c+dc/2]===0 && grid[nr][nc]===0) res.push({c:nc,r:nr});
+  }
+  return res;
+}
+function buildDronePath(grid, cols, rows, rng, startNode, forbidden, len){
+  let cur = startNode, prev=null;
+  const path=[cur];
+  for(let i=0;i<len;i++){
+    let opts = neighborsOf(cur, grid, cols, rows).filter(n=> !(prev && n.c===prev.c && n.r===prev.r));
+    if(opts.length===0) opts = neighborsOf(cur, grid, cols, rows);
+    if(opts.length===0) break;
+    const next = opts[Math.floor(rng()*opts.length)];
+    path.push(next);
+    prev = cur; cur = next;
+  }
+  return path;
+}
+
+const LEVELS = [
+  { name:'TRAINING LAB', stars:1, cols:13, rows:9, tile:46, energyCount:9, hazardCount:1, laserCount:0, droneCount:0,
+    batteryMult:0.55, loopChance:0.16, seed:1337 },
+  { name:'INDUSTRIAL MAZE', stars:2, cols:17, rows:11, tile:40, energyCount:6, hazardCount:3, laserCount:2, droneCount:1,
+    batteryMult:0.9, loopChance:0.11, seed:4242 },
+  { name:'POWER CORE', stars:3, cols:21, rows:13, tile:34, energyCount:5, hazardCount:4, laserCount:3, droneCount:2,
+    batteryMult:1.25, loopChance:0.09, seed:9001 },
+  { name:'NEURAL CORRIDOR', stars:4, cols:23, rows:15, tile:30, energyCount:5, hazardCount:5, laserCount:4, droneCount:3,
+    batteryMult:1.55, loopChance:0.08, seed:15551 },
+  { name:'REACTOR OVERLOAD', stars:5, cols:25, rows:17, tile:26, energyCount:4, hazardCount:6, laserCount:5, droneCount:4,
+    batteryMult:1.9, loopChance:0.07, seed:20903 },
+];
+
+function buildLevel(levelIndex, attempt){
+  const cfg = LEVELS[levelIndex];
+  const rng = makeRng(cfg.seed + (attempt||0)*777);
+  const grid = generateMaze(cfg.cols, cfg.rows, rng, cfg.loopChance);
+  const nodes = cellNodes(cfg.cols, cfg.rows);
+  const start = {c:1, r:cfg.rows-2};
+  const end = {c:cfg.cols-2, r:1};
+  const used = new Set([start.c+','+start.r, end.c+','+end.r]);
+  const pool = nodes.filter(n=> !used.has(n.c+','+n.r));
+  // shuffle pool
+  for(let i=pool.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+
+  const energy=[], hazards=[], lasers=[];
+  let p=0;
+  for(let i=0;i<cfg.energyCount && p<pool.length;i++,p++) energy.push({...pool[p], type:'energy', taken:false, val: 10+Math.floor(rng()*11)});
+  for(let i=0;i<cfg.hazardCount && p<pool.length;i++,p++) hazards.push({...pool[p], type:'electric', lastHit:-99});
+  for(let i=0;i<cfg.laserCount && p<pool.length;i++,p++) lasers.push({...pool[p], type:'laser', period:2.6+rng()*1.2, active0:rng()*2, lastHit:-99});
+
+  const drones=[];
+  for(let i=0;i<cfg.droneCount && p<pool.length;i++,p++){
+    const path = buildDronePath(grid, cfg.cols, cfg.rows, rng, pool[p], used, 6+Math.floor(rng()*4));
+    if(path.length>=2) drones.push({ path, segIndex:0, dir:1, t:0, speed:1.6+rng()*0.6 });
+  }
+  return { cfg, grid, start, end, energy, hazards, lasers, drones };
+}
+
+/* ============================================================
+   GAME STATE
+============================================================ */
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const floatLayer = document.getElementById('floattext-layer');
+const shakeWrap = document.getElementById('shake-wrap');
+
+let state = 'menu'; // menu, howto, highscores, settings, playing, paused, victory, gameover, destroyed
+let levelIndex = 0;
+let levelData = null;
+let attemptSeedBump = 0;
+
+let sessionHighScores = []; // {score, level, time, battery} — in-memory only (no persistent storage in this artifact environment)
+
+const player = {
+  x:0, y:0, r:0, dir:0, moving:false,
+  battery:100, lives:3, invuln:0,
+  elapsed:0, energyCollected:0, lastStepSfx:0,
+  bumpFlashUntil:0,
+};
+
+const keys = { up:false, down:false, left:false, right:false };
+let lowBatteryBannerShown = false;
+let lastFrameT = 0;
+
+function tileCenter(t, c, r){ return { x: c*t + t/2, y: r*t + t/2 }; }
+
+function loadLevel(idx, attempt){
+  levelIndex = idx;
+  levelData = buildLevel(idx, attempt||0);
+  const t = levelData.cfg.tile;
+  canvas.width = levelData.cfg.cols * t;
+  canvas.height = levelData.cfg.rows * t;
+  const startPx = tileCenter(t, levelData.start.c, levelData.start.r);
+  player.x = startPx.x; player.y = startPx.y;
+  player.r = t*0.33;
+  player.dir = 0; player.moving=false;
+  player.battery = 100; player.lives = 3; player.invuln = 0;
+  player.elapsed = 0; player.energyCollected = 0;
+  player.legPhase = 0;
+  lowBatteryBannerShown = false;
+  document.getElementById('low-battery-banner').classList.add('hidden');
+  document.getElementById('hud-level').textContent = (idx+1)+' — '+levelData.cfg.name;
+  lastFrameT = performance.now();
+}
+
+/* ============================================================
+   SCREEN HELPERS
+============================================================ */
+const screens = ['menu-screen','howto-screen','highscores-screen','settings-screen','game-screen'];
+function showScreen(id){
+  screens.forEach(s=> document.getElementById(s).classList.toggle('hidden', s!==id));
+}
+function showOverlay(id){
+  ['pause-overlay','victory-overlay','gameover-overlay','destroyed-overlay'].forEach(o=>{
+    document.getElementById(o).classList.toggle('hidden', o!==id);
+  });
+}
+function hideAllOverlays(){
+  ['pause-overlay','victory-overlay','gameover-overlay','destroyed-overlay'].forEach(o=>{
+    document.getElementById(o).classList.add('hidden');
+  });
+}
+
+function goMenu(){ state='menu'; hideAllOverlays(); showScreen('menu-screen'); }
+document.getElementById('btn-start').onclick = ()=>{ ensureAudio(); startGame(0,0); };
+document.getElementById('btn-howto').onclick = ()=> showScreen('howto-screen');
+document.getElementById('btn-howto-back').onclick = goMenu;
+document.getElementById('btn-highscores').onclick = ()=>{ renderHighScores(); showScreen('highscores-screen'); };
+document.getElementById('btn-hs-back').onclick = goMenu;
+document.getElementById('btn-settings').onclick = ()=> showScreen('settings-screen');
+document.getElementById('btn-settings-back').onclick = goMenu;
+document.getElementById('toggle-sound').onclick = function(){
+  soundOn = !soundOn;
+  this.classList.toggle('on', soundOn);
+  if(soundOn){ ensureAudio(); sfx.collect(); }
+};
+document.getElementById('btn-reset-scores').onclick = ()=>{ sessionHighScores=[]; renderHighScores(); };
+
+function renderHighScores(){
+  const list = document.getElementById('hs-list');
+  if(sessionHighScores.length===0){
+    list.innerHTML = '<div class="hs-empty">No runs yet — finish a level to set a score!</div>';
+    return;
+  }
+  const sorted = [...sessionHighScores].sort((a,b)=>b.score-a.score).slice(0,8);
+  list.innerHTML = sorted.map((s,i)=>{
+    const mm = String(Math.floor(s.time/60)).padStart(2,'0');
+    const ss = String(Math.floor(s.time%60)).padStart(2,'0');
+    return `<div class="hs-row"><span>#${i+1} L${s.level+1} ${s.name}</span><span>⭐ ${s.score} · 🔋${s.battery}% · ⏱${mm}:${ss}</span></div>`;
+  }).join('');
+}
+
+function startGame(idx, attempt){
+  loadLevel(idx, attempt);
+  state='playing';
+  hideAllOverlays();
+  showScreen('game-screen');
+}
+
+/* ============================================================
+   INPUT
+============================================================ */
+function setKey(code, val){
+  if(code==='KeyW'||code==='ArrowUp') keys.up=val;
+  else if(code==='KeyS'||code==='ArrowDown') keys.down=val;
+  else if(code==='KeyA'||code==='ArrowLeft') keys.left=val;
+  else if(code==='KeyD'||code==='ArrowRight') keys.right=val;
+}
+window.addEventListener('keydown', (e)=>{
+  const moveKeys = ['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'];
+  if(moveKeys.includes(e.code)){
+    if(state==='playing') e.preventDefault();
+    setKey(e.code, true);
+  }
+  if(e.code==='KeyP' && (state==='playing'||state==='paused')){
+    e.preventDefault();
+    togglePause();
+  }
+});
+window.addEventListener('keyup', (e)=>{
+  setKey(e.code, false);
+});
+
+// touch controls
+document.querySelectorAll('.touch-btn').forEach(btn=>{
+  const k = btn.dataset.k;
+  const on = (ev)=>{ ev.preventDefault(); ensureAudio(); keys[k]=true; };
+  const off = (ev)=>{ ev.preventDefault(); keys[k]=false; };
+  btn.addEventListener('touchstart', on, {passive:false});
+  btn.addEventListener('touchend', off, {passive:false});
+  btn.addEventListener('mousedown', on);
+  btn.addEventListener('mouseup', off);
+  btn.addEventListener('mouseleave', off);
+});
+document.getElementById('pause-touch-btn').addEventListener('click', ()=>{ if(state==='playing'||state==='paused') togglePause(); });
+document.getElementById('btn-pause').addEventListener('click', ()=>{ if(state==='playing'||state==='paused') togglePause(); });
+
+function togglePause(){
+  if(state==='playing'){ state='paused'; showOverlay('pause-overlay'); }
+  else if(state==='paused'){ state='playing'; hideAllOverlays(); lastFrameT = performance.now(); }
+}
+document.getElementById('btn-resume').onclick = togglePause;
+document.getElementById('btn-restart-level').onclick = ()=>{ startGame(levelIndex, ++attemptSeedBump); };
+document.getElementById('btn-pause-menu').onclick = goMenu;
+
+document.getElementById('btn-tryagain-go').onclick = ()=> startGame(levelIndex, ++attemptSeedBump);
+document.getElementById('btn-go-menu').onclick = goMenu;
+document.getElementById('btn-tryagain-d').onclick = ()=> startGame(levelIndex, ++attemptSeedBump);
+document.getElementById('btn-d-menu').onclick = goMenu;
+document.getElementById('btn-victory-menu').onclick = goMenu;
+document.getElementById('btn-next-level').onclick = ()=>{
+  if(levelIndex < LEVELS.length-1) startGame(levelIndex+1, 0);
+  else goMenu();
+};
+
+/* ============================================================
+   COLLISION / PHYSICS
+============================================================ */
+function isWall(grid, cols, rows, c, r){
+  if(c<0||r<0||c>=cols||r>=rows) return true;
+  return grid[r][c]===1;
+}
+function canStand(x, y, r){
+  const {grid, cfg} = levelData;
+  const t = cfg.tile;
+  const pts = [[x-r,y-r],[x+r,y-r],[x-r,y+r],[x+r,y+r]];
+  for(const [px,py] of pts){
+    const c = Math.floor(px/t), rr = Math.floor(py/t);
+    if(isWall(grid, cfg.cols, cfg.rows, c, rr)) return false;
+  }
+  return true;
+}
+
+function spawnFloatText(px, py, text, isDmg){
+  const t = levelData.cfg.tile;
+  const el = document.createElement('div');
+  el.className = 'float-text' + (isDmg?' dmg':'');
+  el.style.left = (px - 20) + 'px';
+  el.style.top = (py - 10) + 'px';
+  el.textContent = text;
+  floatLayer.appendChild(el);
+  setTimeout(()=> el.remove(), 1000);
+}
+function doShake(){
+  shakeWrap.classList.remove('shaking');
+  void shakeWrap.offsetWidth;
+  shakeWrap.classList.add('shaking');
+}
+
+/* ============================================================
+   MAIN UPDATE LOOP
+============================================================ */
+function update(dt){
+  const {cfg} = levelData;
+  const t = cfg.tile;
+
+  player.elapsed += dt;
+  if(player.invuln>0) player.invuln = Math.max(0, player.invuln-dt);
+
+  // movement
+  let dx=0, dy=0;
+  if(keys.up) dy-=1;
+  if(keys.down) dy+=1;
+  if(keys.left) dx-=1;
+  if(keys.right) dx+=1;
+  const moving = (dx!==0||dy!==0);
+  player.moving = moving;
+  if(moving){
+    const len = Math.hypot(dx,dy) || 1;
+    dx/=len; dy/=len;
+    player.dir = Math.atan2(dy,dx);
+    const speed = t*4.4;
+    const nx = player.x + dx*speed*dt;
+    const ny = player.y + dy*speed*dt;
+    let blocked = false;
+    if(canStand(nx, player.y, player.r)) player.x = nx; else blocked = true;
+    if(canStand(player.x, ny, player.r)) player.y = ny; else blocked = true;
+    player.legPhase = (player.legPhase||0) + dt*10;
+    if(blocked && performance.now() - player.bumpFlashUntil > 260){
+      player.bumpFlashUntil = performance.now();
+      sfx.bump();
+    }
+    if(performance.now() - player.lastStepSfx > 180){
+      player.lastStepSfx = performance.now();
+      sfx.step();
+    }
+  }
+
+  // battery drain
+  const drainBase = moving ? (0.16+Math.random()*0.10) : 0.045;
+  player.battery = Math.max(0, player.battery - drainBase*cfg.batteryMult*dt*10);
+
+  // low battery banner + warning beep
+  const banner = document.getElementById('low-battery-banner');
+  if(player.battery <= 29){
+    if(!lowBatteryBannerShown){ lowBatteryBannerShown = true; }
+    banner.classList.remove('hidden');
+    document.getElementById('battery-bar-outer').classList.add('critical');
+    if(Math.floor(player.elapsed*2) % 3 === 0 && Math.random()<0.02) sfx.warn();
+  } else {
+    banner.classList.add('hidden');
+    document.getElementById('battery-bar-outer').classList.remove('critical');
+  }
+
+  // drones
+  for(const d of levelData.drones){
+    d.t += dt*d.speed;
+    while(d.t >= 1){
+      d.t -= 1;
+      d.segIndex += d.dir;
+      if(d.segIndex >= d.path.length-1){ d.segIndex = d.path.length-1; d.dir=-1; }
+      else if(d.segIndex <= 0){ d.segIndex = 0; d.dir=1; }
+    }
+    const a = d.path[d.segIndex];
+    const bNode = d.path[Math.max(0,Math.min(d.path.length-1, d.segIndex+d.dir))];
+    const pa = tileCenter(t, a.c, a.r), pb = tileCenter(t, bNode.c, bNode.r);
+    d.px = pa.x + (pb.x-pa.x)*d.t;
+    d.py = pa.y + (pb.y-pa.y)*d.t;
+  }
+
+  // hazard: electric floor (static)
+  for(const h of levelData.hazards){
+    const p = tileCenter(t, h.c, h.r);
+    const dist = Math.hypot(p.x-player.x, p.y-player.y);
+    if(dist < t*0.42 && (player.elapsed - h.lastHit) > 1.3){
+      h.lastHit = player.elapsed;
+      player.battery = Math.max(0, player.battery - (8+Math.random()*7));
+      spawnFloatText(p.x, p.y, '⚡ SHOCK', true);
+      sfx.hazard(); doShake();
+    }
+  }
+  // laser corridors (periodic)
+  for(const l of levelData.lasers){
+    const phase = (player.elapsed + l.active0) % l.period;
+    l.isActive = phase < l.period*0.42;
+    if(l.isActive){
+      const p = tileCenter(t, l.c, l.r);
+      const dist = Math.hypot(p.x-player.x, p.y-player.y);
+      if(dist < t*0.42 && (player.elapsed - l.lastHit) > 1.0){
+        l.lastHit = player.elapsed;
+        player.battery = Math.max(0, player.battery - (7+Math.random()*6));
+        spawnFloatText(p.x, p.y, '🔴 LASER', true);
+        sfx.laser(); doShake();
+      }
+    }
+  }
+  // energy cells
+  for(const e of levelData.energy){
+    if(e.taken) continue;
+    const p = tileCenter(t, e.c, e.r);
+    const dist = Math.hypot(p.x-player.x, p.y-player.y);
+    if(dist < t*0.4){
+      e.taken = true;
+      player.battery = Math.min(100, player.battery + e.val);
+      player.energyCollected++;
+      spawnFloatText(p.x, p.y, '+'+e.val+' ENERGY', false);
+      sfx.collect();
+    }
+  }
+  // drones collision
+  for(const d of levelData.drones){
+    if(d.px===undefined) continue;
+    const dist = Math.hypot(d.px-player.x, d.py-player.y);
+    if(dist < t*0.5 && player.invuln<=0){
+      player.lives--;
+      player.battery = Math.max(0, player.battery-10);
+      player.invuln = 2.0;
+      spawnFloatText(player.x, player.y, '-1 LIFE', true);
+      sfx.droneHit(); doShake();
+      if(player.lives<=0){ triggerDestroyed(); return; }
+    }
+  }
+
+  // charging station
+  const cp = tileCenter(t, levelData.end.c, levelData.end.r);
+  if(Math.hypot(cp.x-player.x, cp.y-player.y) < t*0.45){
+    triggerVictory();
+    return;
+  }
+
+  if(player.battery<=0){
+    triggerGameOver();
+    return;
+  }
+
+  updateHud();
+}
+
+function computeScore(){
+  const battery = Math.max(0, Math.round(player.battery));
+  const elapsed = player.elapsed;
+  const base = 5000;
+  const batteryBonus = Math.round(battery*15);
+  const timeBonus = Math.max(0, Math.round((240-elapsed)*8));
+  const energyBonus = player.energyCollected*120;
+  const lifeBonus = player.lives*350;
+  return { total: base+batteryBonus+timeBonus+energyBonus+lifeBonus, batteryBonus, timeBonus, energyBonus, lifeBonus, base };
+}
+
+function fmtTime(s){
+  s = Math.max(0, Math.floor(s));
+  const mm = String(Math.floor(s/60)).padStart(2,'0');
+  const ss = String(s%60).padStart(2,'0');
+  return mm+':'+ss;
+}
+
+function updateHud(){
+  const bat = Math.round(player.battery);
+  document.getElementById('battery-bar-inner').style.width = bat+'%';
+  document.getElementById('battery-pct').textContent = bat+'%';
+  const inner = document.getElementById('battery-bar-inner');
+  if(bat>59) inner.style.background='linear-gradient(90deg,#3dffa0,#3ff0ff)';
+  else if(bat>29) inner.style.background='linear-gradient(90deg,#ffe23d,#ff9d3d)';
+  else if(bat>9) inner.style.background='linear-gradient(90deg,#ff9d3d,#ff3d5e)';
+  else inner.style.background='#ff3d5e';
+  document.getElementById('hud-time').textContent = fmtTime(player.elapsed);
+  document.getElementById('hud-score').textContent = computeScore().total;
+  document.getElementById('hud-lives').textContent = '❤️'.repeat(Math.max(0,player.lives)) + '🖤'.repeat(3-Math.max(0,player.lives));
+}
+
+function triggerVictory(){
+  state='victory';
+  sfx.charge();
+  setTimeout(()=>sfx.victory(), 500);
+  const sc = computeScore();
+  document.getElementById('victory-level-name').textContent = 'LEVEL '+(levelIndex+1)+' — '+levelData.cfg.name+' COMPLETE!';
+  document.getElementById('v-time').textContent = fmtTime(player.elapsed);
+  document.getElementById('v-battery').textContent = Math.round(player.battery)+'%';
+  document.getElementById('v-energy').textContent = player.energyCollected;
+  document.getElementById('v-lives').textContent = player.lives;
+  document.getElementById('v-score').textContent = sc.total;
+  document.getElementById('btn-next-level').textContent = levelIndex < LEVELS.length-1 ? 'NEXT LEVEL →' : 'FINISH ✔';
+  sessionHighScores.push({score:sc.total, level:levelIndex, name:levelData.cfg.name, time:player.elapsed, battery:Math.round(player.battery)});
+  showOverlay('victory-overlay');
+}
+function triggerGameOver(){
+  state='gameover';
+  sfx.gameover();
+  const sc = computeScore();
+  document.getElementById('go-time').textContent = fmtTime(player.elapsed);
+  document.getElementById('go-score').textContent = sc.total;
+  document.getElementById('go-energy').textContent = player.energyCollected;
+  showOverlay('gameover-overlay');
+}
+function triggerDestroyed(){
+  state='destroyed';
+  sfx.gameover();
+  const sc = computeScore();
+  document.getElementById('d-time').textContent = fmtTime(player.elapsed);
+  document.getElementById('d-score').textContent = sc.total;
+  showOverlay('destroyed-overlay');
+}
+
+/* ============================================================
+   RENDER
+============================================================ */
+function drawMaze(){
+  const {grid, cfg} = levelData;
+  const t = cfg.tile;
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  // floor base
+  ctx.fillStyle = '#060b14';
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+
+  for(let r=0;r<cfg.rows;r++){
+    for(let c=0;c<cfg.cols;c++){
+      const x=c*t, y=r*t;
+      if(grid[r][c]===1){
+        const grad = ctx.createLinearGradient(x,y,x+t,y+t);
+        grad.addColorStop(0,'#1c2b3d');
+        grad.addColorStop(1,'#0c1622');
+        ctx.fillStyle = grad;
+        ctx.fillRect(x,y,t,t);
+        ctx.strokeStyle = 'rgba(63,240,255,0.16)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x+0.5,y+0.5,t-1,t-1);
+        // circuit dot
+        if((c+r)%3===0){
+          ctx.fillStyle='rgba(176,107,255,0.25)';
+          ctx.beginPath();
+          ctx.arc(x+t*0.5, y+t*0.5, 1.6, 0, Math.PI*2);
+          ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = '#070d18';
+        ctx.fillRect(x,y,t,t);
+        ctx.strokeStyle = 'rgba(63,240,255,0.03)';
+        ctx.strokeRect(x+0.5,y+0.5,t-1,t-1);
+      }
+    }
+  }
+}
+
+function drawGlowTile(cx, cy, r, color, pulseSpeed){
+  const pulse = 0.6+0.4*Math.sin(performance.now()/1000*pulseSpeed*Math.PI*2);
+  const grad = ctx.createRadialGradient(cx,cy,0,cx,cy,r*1.8);
+  grad.addColorStop(0, color+'cc');
+  grad.addColorStop(1, color+'00');
+  ctx.globalAlpha = pulse;
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(cx,cy,r*1.8,0,Math.PI*2); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+function drawEntities(){
+  const t = levelData.cfg.tile;
+
+  // charging station
+  const cp = tileCenter(t, levelData.end.c, levelData.end.r);
+  drawGlowTile(cp.x, cp.y, t*0.5, '#3ff0ff', 0.7);
+  ctx.save();
+  ctx.translate(cp.x, cp.y);
+  const pulse = 0.5+0.5*Math.sin(performance.now()/240);
+  ctx.strokeStyle='rgba(63,240,255,'+(0.4+0.4*pulse)+')';
+  ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(0,0,t*0.32+pulse*4,0,Math.PI*2); ctx.stroke();
+  ctx.fillStyle='#eafcff';
+  ctx.font = 'bold '+(t*0.4)+'px sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('⚡', 0, 1);
+  ctx.restore();
+
+  // start marker (subtle)
+  const sp = tileCenter(t, levelData.start.c, levelData.start.r);
+  ctx.strokeStyle='rgba(61,255,160,0.25)';
+  ctx.lineWidth=2;
+  ctx.beginPath(); ctx.arc(sp.x, sp.y, t*0.42, 0, Math.PI*2); ctx.stroke();
+
+  // energy cells
+  for(const e of levelData.energy){
+    if(e.taken) continue;
+    const p = tileCenter(t, e.c, e.r);
+    drawGlowTile(p.x, p.y, t*0.28, '#ffe23d', 1.1);
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(performance.now()/500);
+    ctx.fillStyle = '#fff4b0';
+    ctx.beginPath();
+    ctx.moveTo(0,-t*0.16); ctx.lineTo(t*0.16,0); ctx.lineTo(0,t*0.16); ctx.lineTo(-t*0.16,0);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  // electric hazards
+  for(const h of levelData.hazards){
+    const p = tileCenter(t, h.c, h.r);
+    const pl = 0.5+0.5*Math.sin(performance.now()/150);
+    drawGlowTile(p.x, p.y, t*0.4, '#ff9d3d', 1.6);
+    ctx.fillStyle = 'rgba(255,61,94,'+(0.25+0.25*pl)+')';
+    ctx.fillRect(p.x-t*0.42, p.y-t*0.42, t*0.84, t*0.84);
+    ctx.fillStyle='#ffe6c7';
+    ctx.font='bold '+(t*0.36)+'px sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('⚡', p.x, p.y+1);
+  }
+
+  // lasers
+  for(const l of levelData.lasers){
+    const p = tileCenter(t, l.c, l.r);
+    if(l.isActive){
+      drawGlowTile(p.x, p.y, t*0.45, '#ff3d5e', 2.2);
+      ctx.fillStyle='rgba(255,61,94,0.55)';
+      ctx.fillRect(p.x-t*0.44, p.y-t*0.12, t*0.88, t*0.24);
+      ctx.fillRect(p.x-t*0.12, p.y-t*0.44, t*0.24, t*0.88);
+    } else {
+      ctx.strokeStyle='rgba(255,61,94,0.3)';
+      ctx.lineWidth=1.5;
+      ctx.beginPath(); ctx.arc(p.x,p.y,t*0.3,0,Math.PI*2); ctx.stroke();
+    }
+  }
+
+  // drones
+  for(const d of levelData.drones){
+    if(d.px===undefined) continue;
+    ctx.save();
+    ctx.translate(d.px, d.py);
+    drawGlowTile(0,0,t*0.35,'#b06bff',1.4);
+    ctx.fillStyle = '#241238';
+    ctx.beginPath(); ctx.arc(0,0,t*0.24,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='#b06bff'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(0,0,t*0.24,0,Math.PI*2); ctx.stroke();
+    ctx.fillStyle='#ff3d5e';
+    const eyePulse = 0.6+0.4*Math.sin(performance.now()/120);
+    ctx.globalAlpha = eyePulse;
+    ctx.beginPath(); ctx.arc(0,0,t*0.08,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.restore();
+  }
+
+  drawRobot();
+}
+
+function drawRobot(){
+  const t = levelData.cfg.tile;
+  const p = player;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  ctx.rotate(p.dir);
+
+  const bounce = p.moving ? Math.sin((p.legPhase||0))*t*0.03 : Math.sin(performance.now()/500)*t*0.02;
+  ctx.translate(0, bounce);
+
+  const flick = player.battery<20 ? (Math.sin(performance.now()/90) > 0.3) : true;
+  const invulnFlash = player.invuln>0 ? (Math.floor(performance.now()/90)%2===0) : true;
+  if(!invulnFlash){ ctx.restore(); return; }
+
+  const size = t*0.62;
+
+  // wheels
+  ctx.fillStyle='#0d1420';
+  const wheelAngle = (p.legPhase||0)*2;
+  for(const wy of [-size*0.32, size*0.32]){
+    ctx.save();
+    ctx.translate(-size*0.36, wy);
+    ctx.rotate(wheelAngle);
+    ctx.fillStyle='#182536';
+    ctx.beginPath(); ctx.arc(0,0,size*0.16,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(63,240,255,0.5)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-size*0.16,0); ctx.lineTo(size*0.16,0); ctx.stroke();
+    ctx.restore();
+  }
+  for(const wy of [-size*0.32, size*0.32]){
+    ctx.save();
+    ctx.translate(size*0.36, wy);
+    ctx.rotate(wheelAngle);
+    ctx.fillStyle='#182536';
+    ctx.beginPath(); ctx.arc(0,0,size*0.16,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle='rgba(63,240,255,0.5)'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.moveTo(-size*0.16,0); ctx.lineTo(size*0.16,0); ctx.stroke();
+    ctx.restore();
+  }
+
+  // body glow aura
+  const auraColor = player.invuln>0 ? '#ffe23d' : (player.battery<20 ? '#ff3d5e' : '#3ff0ff');
+  const grad = ctx.createRadialGradient(0,0,0,0,0,size*1.4);
+  grad.addColorStop(0, auraColor+'55');
+  grad.addColorStop(1, auraColor+'00');
+  ctx.fillStyle = grad;
+  ctx.beginPath(); ctx.arc(0,0,size*1.4,0,Math.PI*2); ctx.fill();
+
+  // body
+  const bodyGrad = ctx.createLinearGradient(-size*0.5,-size*0.4,size*0.5,size*0.4);
+  bodyGrad.addColorStop(0,'#233247');
+  bodyGrad.addColorStop(1,'#0f1826');
+  ctx.fillStyle = bodyGrad;
+  roundRect(-size*0.5,-size*0.4,size,size*0.8,size*0.22);
+  ctx.fill();
+  ctx.strokeStyle = auraColor;
+  ctx.lineWidth = 2;
+  roundRect(-size*0.5,-size*0.4,size,size*0.8,size*0.22);
+  ctx.stroke();
+
+  // antenna
+  ctx.strokeStyle='rgba(63,240,255,0.8)';
+  ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(0,-size*0.4); ctx.lineTo(0,-size*0.62); ctx.stroke();
+  ctx.fillStyle = flick ? '#3ff0ff' : '#123';
+  ctx.beginPath(); ctx.arc(0,-size*0.64,size*0.06,0,Math.PI*2); ctx.fill();
+
+  // eyes (front = +x direction)
+  ctx.fillStyle = flick ? '#eafcff' : '#0a1a22';
+  ctx.shadowColor = auraColor; ctx.shadowBlur = flick? 8:0;
+  ctx.beginPath(); ctx.arc(size*0.22,-size*0.12,size*0.09,0,Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(size*0.22, size*0.12,size*0.09,0,Math.PI*2); ctx.fill();
+  ctx.shadowBlur=0;
+
+  // battery indicator strip
+  ctx.fillStyle='#0a121c';
+  ctx.fillRect(-size*0.34,-size*0.06, size*0.5, size*0.12);
+  const bw = Math.max(0,(player.battery/100))*size*0.5;
+  ctx.fillStyle = player.battery<20?'#ff3d5e':(player.battery<60?'#ff9d3d':'#3dffa0');
+  ctx.fillRect(-size*0.34,-size*0.06, bw, size*0.12);
+
+  ctx.restore();
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+
+/* ============================================================
+   LOOP
+============================================================ */
+function frame(now){
+  requestAnimationFrame(frame);
+  if(!lastFrameT) lastFrameT = now;
+  let dt = (now-lastFrameT)/1000;
+  lastFrameT = now;
+  dt = Math.min(dt, 0.05);
+
+  if(state==='playing'){
+    update(dt);
+    if(state==='playing'){ // still playing after update (no transition)
+      drawMaze();
+      drawEntities();
+    }
+  } else if(state==='paused'){
+    drawMaze();
+    drawEntities();
+  } else if(state==='victory'||state==='gameover'||state==='destroyed'){
+    // freeze last frame render
+    drawMaze();
+    drawEntities();
+  }
+}
+requestAnimationFrame(frame);
+
+goMenu();
+})();
+</script>
+</body>
+</html>
